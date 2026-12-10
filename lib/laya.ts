@@ -54,9 +54,11 @@ export function computeTihai(
       landsOnSam: lands,
       reason: lands
         ? "Three continuous repetitions land exactly on sam."
-        : `A bedumdar tihai of this phrase needs a span of ${total} counts — a phrase of ${
-            spanCounts / 3
-          } counts would fit your span.`,
+        : spanCounts % 3 === 0
+          ? `A bedumdar tihai of this phrase needs a span of ${total} counts — a phrase of ${
+              spanCounts / 3
+            } counts would fit your span.`
+          : `A bedumdar tihai of this phrase needs a span of ${total} counts. Your span of ${spanCounts} doesn't divide into three equal phrases — try a dumdar tihai.`,
     };
   }
 
