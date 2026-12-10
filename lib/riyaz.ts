@@ -1,7 +1,5 @@
 import type { RiyazSession } from "@/lib/db/types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export function localDateKey(d: Date): string {
   const y = d.getFullYear();
   const m = (d.getMonth() + 1).toString().padStart(2, "0");
@@ -15,8 +13,15 @@ function startOfDay(d: Date): Date {
   return n;
 }
 
+/**
+ * Steps by calendar days in local time. Adding a fixed 24h would skip or repeat
+ * a date across a daylight-saving change (a 23h or 25h day), breaking streaks
+ * and shifting heatmap cells for dancers in DST time zones.
+ */
 function addDays(d: Date, n: number): Date {
-  return new Date(d.getTime() + n * DAY_MS);
+  const out = new Date(d);
+  out.setDate(out.getDate() + n);
+  return out;
 }
 
 /** Total seconds practiced for each local date. Only counts ended sessions. */
@@ -153,10 +158,12 @@ export function buildHeatmap(
       const key = localDateKey(date);
       const seconds = buckets.get(key) ?? 0;
       let intensity: HeatmapCell["intensity"] = 0;
-      if (seconds > 0 && seconds < 15 * 60) intensity = 1;
+      // Days with no riyaz stay at 0 (previously they fell through to 2).
+      if (seconds <= 0) intensity = 0;
+      else if (seconds < 15 * 60) intensity = 1;
       else if (seconds < 30 * 60) intensity = 2;
       else if (seconds < 60 * 60) intensity = 3;
-      else if (seconds >= 60 * 60) intensity = 4;
+      else intensity = 4;
       col.push({
         date: key,
         seconds,
